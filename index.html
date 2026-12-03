@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Марина · Запись на стрижку</title>
+<style>
+  :root { color-scheme: light; font-family: system-ui, sans-serif; color: #242138; background: #eae8f0; }
+  * { box-sizing: border-box; }
+  body { min-inline-size: 0; margin: 0; padding: 18px 12px; background: #eae8f0; }
+  main { inline-size: min(100%, 488px); margin-inline: auto; overflow: hidden; border-radius: 22px; background: #fbfaff; box-shadow: 0 14px 48px #28204325; }
+  header { display: flex; align-items: center; gap: 12px; padding: 18px; background: #282344; color: white; }
+  .avatar { display: grid; flex: 0 0 42px; block-size: 42px; place-items: center; border-radius: 50%; background: #e8dbff; color: #3a295c; font: 600 23px Georgia, serif; }
+  h1, h2, p { margin: 0; }
+  h1 { font-size: 19px; line-height: 1.2; }
+  header p { margin-top: 4px; color: #e0d9ef; font-size: 13px; }
+  nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 8px; background: #eeebf7; }
+  button { min-block-size: 44px; min-inline-size: 0; padding: 9px 12px; border: 1px solid #d6cce9; border-radius: 11px; background: #fff; color: #37245d; font: 600 14px/1.25 system-ui, sans-serif; overflow-wrap: anywhere; cursor: pointer; }
+  button:hover { filter: brightness(.96); }
+  button:focus-visible { outline: 2px solid #7243bc; outline-offset: 2px; }
+  nav button { border-color: transparent; background: transparent; }
+  nav button[aria-pressed="true"] { border-color: #dfd6ed; background: white; box-shadow: 0 1px 3px #31235314; }
+  #count { margin-inline-start: 4px; }
+  section { min-block-size: 300px; padding: 18px 14px; background: #f7f5fc; }
+  .selection { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+  #picked, .bubble, .notice { width: fit-content; max-width: 100%; padding: 12px 14px; border-radius: 15px; line-height: 1.5; overflow-wrap: anywhere; }
+  #picked { background: #e8defc; color: #302046; border-end-end-radius: 4px; }
+  .bubble { background: white; border: 1px solid #e6deef; border-end-start-radius: 4px; }
+  h2 { font-size: 16px; }
+  #hint { margin-top: 3px; color: #514660; font-size: 14px; }
+  #price { margin-top: 7px; font-size: 14px; font-weight: 650; }
+  #reminder { margin-top: 7px; color: #514660; font-size: 14px; }
+  #choices, #actions { display: grid; gap: 6px; margin-top: 9px; }
+  #choices[data-grid="times"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #actions button { background: #eee8f8; }
+  .primary { background: #4a2d7a; color: white; border-color: #4a2d7a; }
+  #choices:empty, #actions:empty { display: none; }
+  .notice { width: 100%; margin-top: 9px; background: #fff; border: 1px solid #e6deef; }
+  .notice p { margin-top: 4px; font-size: 14px; }
+  .notice p:last-child { color: #514660; }
+  .admin-card { display: grid; gap: 10px; padding: 13px; border: 1px solid #e6deef; border-radius: 15px; background: white; }
+  .admin-card + .admin-card { margin-top: 12px; }
+  label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+  input { inline-size: 100%; min-inline-size: 0; min-block-size: 42px; padding: 7px; border: 1px solid #d6cce9; border-radius: 8px; color: inherit; background: white; font: inherit; }
+  .admin-fields, .list { display: grid; gap: 8px; }
+  .list-row { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 5px; border-top: 1px solid #eee8f8; padding-top: 7px; font-size: 14px; overflow-wrap: anywhere; }
+  .list-row button { min-block-size: 42px; }
+  .status { font-size: 13px; color: #514660; }
+  .status:empty { display: none; }
+  footer { padding: 5px 14px; text-align: center; border-top: 1px solid #e6deef; }
+  footer button { background: transparent; border: 0; color: #524266; font-weight: 500; }
+  [hidden] { display: none !important; }
+  @media (max-width: 360px) {
+    body { padding: 8px; }
+    header, section { padding-inline: 12px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="avatar" aria-hidden="true">М</div>
+    <div><h1>Запись к Марине</h1><p>Демо Telegram-бота · пример цен</p></div>
+  </header>
+  <nav aria-label="Режим просмотра">
+    <button id="client-tab" type="button" aria-controls="client" aria-pressed="true">Чат клиента</button>
+    <button id="admin-tab" type="button" aria-controls="admin" aria-pressed="false">Админка</button>
+    <button id="owner-tab" type="button" aria-controls="owner" aria-pressed="false">Записи<span id="count" hidden></span></button>
+  </nav>
+  <section id="client" aria-label="Чат клиента">
+    <div class="selection" id="selection" hidden><p id="picked"></p></div>
+    <div class="bubble" aria-live="polite">
+      <h2 id="title"></h2>
+      <p id="hint"></p>
+      <p id="price" hidden></p>
+      <p id="reminder" hidden></p>
+    </div>
+    <div id="choices"></div>
+    <div id="actions"></div>
+  </section>
+  <section id="admin" aria-label="Управление записью" hidden>
+    <div class="admin-card">
+      <h2>Расписание</h2>
+      <div class="admin-fields">
+        <label>Дата<input id="admin-date" type="date"></label>
+        <label>Время, одно или несколько<input id="admin-time" type="text" placeholder="10:00 13:30 17:00"></label>
+        <button class="primary" id="schedule-save" type="button">Открыть время</button>
+        <p id="schedule-status" class="status" role="status"></p>
+      </div>
+      <div id="admin-slots" class="list"></div>
+    </div>
+    <div class="admin-card">
+      <h2>Услуги и цены</h2>
+      <div class="admin-fields">
+        <label>Название<input id="service-name" maxlength="60" placeholder="Например, ламинирование"></label>
+        <label>Цена в рублях<input id="service-price" type="number" min="0" max="999999" step="1"></label>
+        <button class="primary" id="service-save" type="button">Добавить услугу</button>
+        <button id="service-cancel" type="button" hidden>Отменить редактирование</button>
+        <p id="service-status" class="status" role="status"></p>
+      </div>
+      <div id="admin-services" class="list"></div>
+    </div>
+  </section>
+  <section id="owner" aria-label="Уведомления Марины" hidden>
+    <h2>Уведомления о записи</h2>
+    <p class="notice" id="empty">Тут появится сообщение, когда клиент запишется.</p>
+    <div id="notices"></div>
+  </section>
+  <footer><button id="reset" type="button">Начать демо заново</button></footer>
+</main>
+<script>
+  const formatDay = new Intl.DateTimeFormat("ru", { weekday: "long", day: "numeric", month: "long" });
+  const dateKey = date => [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("-");
+  const demoDates = [1, 2, 3].map(offset => {
+    const date = new Date();
+    date.setDate(date.getDate() + offset);
+    return dateKey(date);
+  });
+  const demoTimes = ["11:00", "12:00", "15:00", "16:00"];
+  const demoServices = [
+    { name: "Мужская стрижка", price: 700 },
+    { name: "Женская стрижка", price: 1000 },
+    { name: "Детская стрижка", price: 600 },
+    { name: "Укладка", price: 900 },
+    { name: "Окрашивание в один тон", price: 2300 },
+    { name: "Уход за волосами", price: 1200 },
+  ];
+  const rubles = new Intl.NumberFormat("ru-RU");
+  const formatPrice = price => rubles.format(price) + " ₽";
+  const bookings = [];
+  const selection = {};
+  const schedule = new Map();
+  const services = [];
+  let editingService;
+  const el = id => document.getElementById(id);
+  const titleCase = value => value[0].toUpperCase() + value.slice(1);
+  const dayLabel = date => titleCase(formatDay.format(new Date(date + "T12:00:00")));
+  const slot = item => dayLabel(item.date) + " в " + item.time;
+  const isBusy = (date, time) => bookings.some(item => item.date === date && item.time === time);
+  const isFuture = (date, time) => new Date(date + "T" + time) > new Date();
+  const openTimes = date => [...(schedule.get(date) ?? [])].sort().filter(time => isFuture(date, time));
+  const freeTimes = date => openTimes(date).filter(time => !isBusy(date, time));
+
+  function view(active) {
+    for (const name of ["client", "admin", "owner"]) {
+      el(name).hidden = active !== name;
+      el(name + "-tab").setAttribute("aria-pressed", String(active === name));
+    }
+  }
+
+  function button(label, action, parent = "choices", primary = false) {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.textContent = label;
+    if (primary) item.className = "primary";
+    item.onclick = action;
+    el(parent).append(item);
+  }
+
+  function step(title, hint, picked = "", grid = "") {
+    el("selection").hidden = !picked;
+    el("picked").textContent = picked;
+    el("title").textContent = title;
+    el("hint").textContent = hint;
+    el("price").hidden = true;
+    el("reminder").hidden = true;
+    el("choices").dataset.grid = grid;
+    el("choices").replaceChildren();
+    el("actions").replaceChildren();
+  }
+  function showPrice(service) {
+    el("price").textContent = "Стоимость — " + formatPrice(service.price);
+    el("price").hidden = false;
+  }
+
+  function renderNotices() {
+    el("empty").hidden = bookings.length > 0;
+    el("count").hidden = bookings.length === 0;
+    el("count").textContent = "(" + bookings.length + ")";
+    el("notices").replaceChildren();
+    for (const booking of bookings.slice().reverse()) {
+      const notice = document.createElement("article");
+      notice.className = "notice";
+      const title = document.createElement("strong");
+      title.textContent = "✂ Новая запись";
+      const details = document.createElement("p");
+      details.textContent = titleCase(slot(booking));
+      const service = document.createElement("p");
+      service.textContent = booking.service.name + " · " + formatPrice(booking.service.price);
+      const client = document.createElement("p");
+      client.textContent = "Клиент — Анна (пример)";
+      notice.append(title, details, service, client);
+      el("notices").append(notice);
+    }
+  }
+
+  function chooseDate() {
+    const dates = [...schedule.keys()].sort().filter(date => freeTimes(date).length);
+    const available = dates.length && services.some(service => service.active);
+    step("Запись к Марине", available ? "На какой день вам удобно?" : "Свободных окон пока нет.");
+    if (available) dates.forEach(date => button(dayLabel(date), () => { selection.date = date; chooseTime(); }));
+  }
+  function chooseTime(unavailable = false) {
+    const free = freeTimes(selection.date);
+    const hint = free.length
+      ? (unavailable ? "Это время уже занято. Выберите другое." : "Выберите свободное время.")
+      : "На этот день свободных окон нет.";
+    step("Свободные окна", hint, dayLabel(selection.date), "times");
+    free.forEach(time => button(time, () => { selection.time = time; chooseService(); }));
+    button("Другой день", chooseDate, "actions");
+  }
+  function chooseService() {
+    step("Какая стрижка нужна?", "Выберите услугу.", titleCase(slot(selection)));
+    services.filter(service => service.active).forEach(service => button(service.name + " · " + formatPrice(service.price),
+      () => { selection.service = service; confirm(); }));
+    button("Другое время", () => chooseTime(), "actions");
+  }
+  function confirm() {
+    step("Подтвердите запись", titleCase(slot(selection)), selection.service.name);
+    showPrice(selection.service);
+    button("Записаться", () => {
+      if (!freeTimes(selection.date).includes(selection.time)) return chooseTime(true);
+      if (!selection.service.active) return chooseService();
+      const booking = { ...selection, service: { ...selection.service } };
+      bookings.push(booking);
+      renderNotices();
+      renderSchedule();
+      showConfirmation(booking);
+    }, "choices", true);
+    button("Изменить услугу", chooseService, "actions");
+  }
+  function showConfirmation(booking) {
+    const details = titleCase(slot(booking)) + " · " + booking.service.name;
+    step("Вы записаны к Марине", details);
+    showPrice(booking.service);
+    el("reminder").textContent = "Напомним за 2 часа до записи.";
+    el("reminder").hidden = false;
+    button("Показать уведомление Марины", () => { view("owner"); el("owner-tab").focus(); }, "choices", true);
+    button("Показать напоминание клиенту", () => {
+      step("Напоминание о записи к Марине ✂️", details);
+      showPrice(booking.service);
+      button("К подтверждению", () => showConfirmation(booking));
+    }, "actions");
+    button("Посмотреть свободные окна", () => chooseTime(), "actions");
+  }
+  function listRow(list, text, controls) {
+    const row = document.createElement("div");
+    row.className = "list-row";
+    const label = document.createElement("span");
+    label.textContent = text;
+    row.append(label);
+    for (const [title, onClick] of controls) {
+      const control = document.createElement("button");
+      control.type = "button";
+      control.textContent = title;
+      control.onclick = onClick;
+      row.append(control);
+    }
+    el(list).append(row);
+  }
+  function renderSchedule() {
+    const date = el("admin-date").value;
+    el("admin-slots").replaceChildren();
+    for (const time of openTimes(date)) {
+      if (isBusy(date, time)) listRow("admin-slots", time + " · уже записан клиент", []);
+      else listRow("admin-slots", time, [["Закрыть", () => {
+        schedule.get(date).delete(time);
+        adminChanged("schedule-status", "Окно " + time + " закрыто.");
+      }]]);
+    }
+  }
+  function renderServices() {
+    el("admin-services").replaceChildren();
+    for (const service of services) {
+      const name = service.name + " · " + formatPrice(service.price) + (service.active ? "" : " · скрыта");
+      listRow("admin-services", name, [
+        ["Изменить", () => {
+          editingService = service;
+          el("service-name").value = service.name;
+          el("service-price").value = service.price;
+          el("service-save").textContent = "Сохранить услугу";
+          el("service-cancel").hidden = false;
+          el("service-status").textContent = "";
+          el("service-name").focus();
+        }],
+        [service.active ? "Скрыть" : "Показать", () => {
+          service.active = !service.active;
+          adminChanged("service-status", service.active ? "Услуга доступна клиентам." : "Услуга скрыта.");
+        }],
+      ]);
+    }
+  }
+  function adminChanged(status, message) {
+    if (status) el(status).textContent = message;
+    renderSchedule();
+    renderServices();
+    chooseDate();
+  }
+  function resetServiceForm() {
+    editingService = undefined;
+    el("service-name").value = "";
+    el("service-price").value = "";
+    el("service-save").textContent = "Добавить услугу";
+    el("service-cancel").hidden = true;
+  }
+  el("admin-date").onchange = renderSchedule;
+  el("schedule-save").onclick = () => {
+    const date = el("admin-date").value;
+    const times = [...new Set(el("admin-time").value.trim().split(/[\s,;]+/).filter(Boolean))];
+    if (!date) {
+      el("schedule-status").textContent = "Выберите дату.";
+      return;
+    }
+    if (!times.length || times.some(time => !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time))) {
+      el("schedule-status").textContent = "Введите время в формате ЧЧ:ММ. Например, 10:00 13:30.";
+      return;
+    }
+    if (times.some(time => !isFuture(date, time))) {
+      el("schedule-status").textContent = "Выберите время, которое ещё не наступило.";
+      return;
+    }
+    if (!schedule.has(date)) schedule.set(date, new Set());
+    const slots = schedule.get(date);
+    const added = times.filter(time => !slots.has(time));
+    added.forEach(time => slots.add(time));
+    el("admin-time").value = "";
+    adminChanged("schedule-status", added.length ? "Добавлено время — " + added.join(", ") + "." : "Это время уже есть в расписании.");
+  };
+  el("service-save").onclick = () => {
+    const name = el("service-name").value.trim();
+    const price = Number(el("service-price").value);
+    if (!name || !el("service-price").value || !Number.isInteger(price) || price < 0 || price > 999999) {
+      el("service-status").textContent = "Введите название и цену услуги.";
+      return;
+    }
+    if (editingService) Object.assign(editingService, { name, price });
+    else services.push({ name, price, active: true });
+    resetServiceForm();
+    adminChanged("service-status", "Сохранено — " + name + " · " + formatPrice(price) + ".");
+  };
+  for (const [field, save] of [
+    ["admin-time", "schedule-save"], ["service-name", "service-save"], ["service-price", "service-save"],
+  ]) {
+    el(field).onkeydown = event => {
+      if (event.key === "Enter" && !event.isComposing) {
+        event.preventDefault();
+        el(save).click();
+      }
+    };
+  }
+  function resetDemo() {
+    bookings.length = 0;
+    schedule.clear();
+    demoDates.forEach(date => schedule.set(date, new Set(demoTimes)));
+    services.splice(0, services.length, ...demoServices.map(item => ({ ...item, active: true })));
+    el("admin-date").min = dateKey(new Date());
+    el("admin-date").value = demoDates[0];
+    el("admin-time").value = "";
+    resetServiceForm();
+    renderNotices();
+    el("schedule-status").textContent = "";
+    el("service-status").textContent = "";
+    adminChanged();
+    view("client");
+  }
+  el("client-tab").onclick = () => view("client");
+  el("admin-tab").onclick = () => view("admin");
+  el("owner-tab").onclick = () => view("owner");
+  el("service-cancel").onclick = resetServiceForm;
+  el("reset").onclick = resetDemo;
+  resetDemo();
+</script>
+</body>
+</html>
